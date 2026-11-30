@@ -27,7 +27,10 @@ interface StockQuote {
   change: number; changePercent: number; timestamp: number; error?: string;
 }
 
-const fetcher = (url: string) => fetch(url).then(res => res.json());
+const fetcher = (url: string) => fetch(url).then(res => {
+  if (!res.ok) throw new Error('API error');
+  return res.json();
+});
 const PAGE_SIZE = 15;
 
 import { DashboardChatbot } from "@/components/dashboard/DashboardChatbot";
