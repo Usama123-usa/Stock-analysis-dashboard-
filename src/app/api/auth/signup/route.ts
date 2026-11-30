@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import pool from '@/lib/db';
-import { ResultSetHeader } from 'mysql2';
+import sql from '@/lib/db';
 import { encrypt } from '@/lib/auth';
 
 export async function POST(request: Request) {
@@ -16,8 +15,8 @@ export async function POST(request: Request) {
         }
 
         // Check if user already exists
-        const [rows]: any = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
-        if (rows.length > 0) {
+        const existing = await sql`SELECT id FROM users WHERE email = ${email}`;
+        if (existing.length > 0) {
             return NextResponse.json(
                 { error: 'User already exists' },
                 { status: 400 }
@@ -27,17 +26,20 @@ export async function POST(request: Request) {
         // Hash password
         const hashedPassword = await bcrypt.hash(password, 12);
 
-        // Insert user
-        const [result] = await pool.query<ResultSetHeader>(
-            'INSERT INTO users (email, password, name) VALUES (?, ?, ?)',
-            [email, hashedPassword, name]
-        );
+        // Insert user and return id
+        const result = await sql`
+            INSERT INTO users (email, password, name)
+            VALUES (${email}, ${hashedPassword}, ${name})
+            RETURNING id
+        `;
+
+        const userId = result[0].id;
 
         // Create session
-        const session = await encrypt({ id: result.insertId, email, name });
+        const session = await encrypt({ id: userId, email, name });
 
         const response = NextResponse.json(
-            { message: 'User created successfully', userId: result.insertId },
+            { message: 'User created successfully', userId },
             { status: 201 }
         );
 

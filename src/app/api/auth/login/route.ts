@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import pool from '@/lib/db';
+import sql from '@/lib/db';
 import { encrypt } from '@/lib/auth';
 
 export async function POST(request: Request) {
@@ -15,7 +15,7 @@ export async function POST(request: Request) {
         }
 
         // Find user
-        const [rows]: any = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
+        const rows = await sql`SELECT * FROM users WHERE email = ${email}`;
         if (rows.length === 0) {
             return NextResponse.json(
                 { error: 'Invalid credentials' },
